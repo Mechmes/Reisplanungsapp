@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jahresplaner – Prototyp</title>
+<style>
+  :root {
+    --bg1: #1b1d3a;
+    --bg2: #3b2a4f;
+    --card: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f4f4fa;
+    --muted: #a7a9c9;
+    --accent: #7c8cff;
+    --accent2: #ffb86b;
+    --good: #6fd6a0;
+    --bad: #ff7a8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+  }
+  header {
+    padding: 20px 20px 8px;
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  header h1 { font-size: 22px; margin: 0; }
+  header .date { color: var(--muted); font-size: 14px; }
+  nav {
+    display: flex; gap: 6px; padding: 8px 20px; overflow-x: auto;
+  }
+  nav button {
+    background: var(--card); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  nav button.active { color: var(--text); background: var(--accent); border-color: transparent; }
+  main { padding: 8px 20px 40px; max-width: 860px; margin: 0 auto; }
+  section { display: none; }
+  section.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  button.btn {
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 12px; font-size: 14px; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: transparent; }
+  input[type=text], input[type=number] {
+    background: rgba(0,0,0,.25); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-size: 14px; width: 100%;
+  }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .big { font-size: 34px; font-weight: 700; }
+
+  /* Heute */
+  .habits { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .habit {
+    background: rgba(0,0,0,.2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; cursor: pointer; text-align: center; user-select: none;
+  }
+  .habit.done { background: rgba(111,214,160,.2); border-color: var(--good); }
+  .habit .icon { font-size: 26px; }
+  .habit .label { font-size: 13px; margin-top: 6px; }
+  .glass { display: flex; flex-direction: column; gap: 10px; }
+  .glasses { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .glass-dot {
+    height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(0,0,0,.2); cursor: pointer;
+  }
+  .glass-dot.on { background: linear-gradient(180deg, #7ec8ff, #4f7cff); border-color: transparent; }
+  .todo { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .todo:last-child { border-bottom: none; }
+  .todo input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); }
+  .todo.done span { text-decoration: line-through; color: var(--muted); }
+  .todo span { flex: 1; }
+
+  /* Jahr */
+  .year-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  .month {
+    border-radius: 10px; padding: 8px 4px; text-align: center;
+    background: rgba(0,0,0,.2); border: 1px solid var(--border); font-size: 12px;
+  }
+  .month.past { background: rgba(124,140,255,.35); }
+  .month.current { border-color: var(--accent2); box-shadow: 0 0 12px rgba(255,184,107,.5); }
+  .month .m { font-weight: 600; margin-bottom: 4px; }
+  .month .pct { color: var(--muted); font-size: 11px; }
+  .bar { height: 10px; background: rgba(0,0,0,.3); border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
+
+  /* Ziele */
+  .goal { margin-bottom: 14px; }
+  .goal-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
+
+  /* Geld */
+  .money-summary { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .money-summary > div { flex: 1; min-width: 140px; }
+  .flow { width: 100%; height: auto; }
+  .flow-label { fill: var(--text); font-size: 13px; }
+  .flow-value { fill: var(--muted); font-size: 12px; }
+  .tx { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .tx:last-child { border-bottom: none; }
+  .in { color: var(--good); }
+  .out { color: var(--bad); }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .cats button { font-size: 13px; }
+  .cats button.sel { background: var(--accent); border-color: transparent; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Jahresplaner</h1>
+  <span class="date" id="today-label"></span>
+</header>
+
+<nav>
+  <button data-tab="heute" class="active">Heute</button>
+  <button data-tab="jahr">Jahr</button>
+  <button data-tab="ziele">Ziele</button>
+  <button data-tab="geld">Geld</button>
+</nav>
+
+<main>
+
+  <!-- HEUTE -->
+  <section id="heute" class="active">
+    <div class="card">
+      <h2>Gewohnheiten heute</h2>
+      <div class="habits" id="habits"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Wasser</h2>
+        <div class="glass">
+          <div class="row"><span class="big" id="water-count">0</span><span class="muted">/ 8 Gläser</span></div>
+          <div class="glasses" id="glasses"></div>
+          <div class="row">
+            <button class="btn" id="water-undo">Rückgängig</button>
+            <button class="btn primary" id="water-add">+ Glas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Top drei heute</h2>
+        <div id="top3"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="top3-input" placeholder="Neue Aufgabe…" />
+          <button class="btn primary" id="top3-add">+</button>
+        </div>
+        <p class="muted" id="top3-hint"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- JAHR -->
+  <section id="jahr">
+    <div class="card">
+      <h2 id="year-title">Jahr</h2>
+      <div class="year-grid" id="year-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Jahresfortschritt</h2>
+      <div class="big" id="year-pct">0 %</div>
+      <p class="muted" id="year-days"></p>
+      <div class="bar"><div id="year-bar" style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <!-- ZIELE -->
+  <section id="ziele">
+    <div class="card">
+      <h2>Ziele</h2>
+      <div id="goals"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="goal-name" placeholder="Zielname, z. B. 10 km laufen" />
+        <input type="number" id="goal-target" placeholder="Ziel" style="max-width:110px" />
+        <button class="btn primary" id="goal-add">Hinzufügen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GELD -->
+  <section id="geld">
+    <div class="card">
+      <h2>Monat – Übersicht</h2>
+      <div class="money-summary">
+        <div><div class="muted">Einkommen</div><div class="big in" id="sum-in">0 €</div></div>
+        <div><div class="muted">Ausgaben</div><div class="big out" id="sum-out">0 €</div></div>
+        <div><div class="muted">Übrig</div><div class="big" id="sum-left">0 €</div></div>
+      </div>
+      <svg class="flow" id="flow" viewBox="0 0 600 260" role="img" aria-label="Geldfluss"></svg>
+    </div>
+
+    <div class="card">
+      <h2>Buchung hinzufügen</h2>
+      <div class="cats" id="cats"></div>
+      <div class="row">
+        <input type="text" id="tx-name" placeholder="Wofür?" style="flex:2" />
+        <input type="number" id="tx-amount" placeholder="Betrag" style="flex:1; min-width:100px" />
+        <button class="btn" id="tx-in">Einnahme</button>
+        <button class="btn primary" id="tx-out">Ausgabe</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Buchungen</h2>
+      <div id="tx-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Hilfsfunktionen ----------
+  const $ = (sel) => document.querySelector(sel);
+  const fmt = (n) => n.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " €";
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  // ---------- Zustand ----------
+  const STORE_KEY = "planer-prototyp-v1";
+  const defaults = {
+    habits: [
+      { id: "walk", icon: "🚶", label: "20 Min. gehen" },
+      { id: "read", icon: "📖", label: "10 Seiten lesen" },
+      { id: "cook", icon: "🍳", label: "Zu Hause kochen" },
+      { id: "call", icon: "💬", label: "Jemanden anrufen" },
+      { id: "water", icon: "💧", label: "Wasser trinken" }
+    ],
+    // done: { "YYYY-MM-DD": { habitId: true } }
+    done: {},
+    // water: { "YYYY-MM-DD": Anzahl }
+    water: {},
+    // top3: { "YYYY-MM-DD": [{id, text, done}] }
+    top3: {},
+    goals: [
+      { id: uid(), name: "10 km laufen", target: 10, current: 6 },
+      { id: uid(), name: "Bücher lesen", target: 12, current: 3 }
+    ],
+    // Geld: Einnahmen/Ausgaben mit Datum
+    categories: ["Miete", "Lebensmittel", "Flüge", "Sonstiges"],
+    tx: [
+      { id: uid(), date: todayKey(), name: "Gehalt", amount: 2400, type: "in", cat: "" },
+      { id: uid(), date: todayKey(), name: "Miete", amount: 1100, type: "out", cat: "Miete" },
+      { id: uid(), date: todayKey(), name: "Flug Lissabon", amount: 400, type: "out", cat: "Flüge" }
+    ]
+  };
+
+  let state;
+  try {
+    state = Object.assign(structuredClone(defaults), JSON.parse(localStorage.getItem(STORE_KEY)) || {});
+  } catch (e) {
+    state = structuredClone(defaults);
+  }
+  const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+
+  // ---------- Tabs ----------
+  document.querySelectorAll("nav button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("section").forEach((s) => s.classList.toggle("active", s.id === btn.dataset.tab));
+    });
+  });
+
+  // ---------- HEUTE ----------
+  function renderHabits() {
+    const day = state.done[todayKey()] || {};
+    $("#habits").innerHTML = "";
+    state.habits.forEach((h) => {
+      const el = document.createElement("div");
+      el.className = "habit" + (day[h.id] ? " done" : "");
+      el.innerHTML = `<div class="icon">${h.icon}</div><div class="label">${h.label}</div>`;
+      el.addEventListener("click", () => {
+        state.done[todayKey()] = state.done[todayKey()] || {};
+        state.done[todayKey()][h.id] = !state.done[todayKey()][h.id];
+        save(); renderHabits(); renderYear();
+      });
+      $("#habits").appendChild(el);
+    });
+  }
+
+  function renderWater() {
+    const n = state.water[todayKey()] || 0;
+    $("#water-count").textContent = n;
+    const wrap = $("#glasses");
+    wrap.innerHTML = "";
+    for (let i = 0; i < 8; i++) {
+      const d = document.createElement("div");
+      d.className = "glass-dot" + (i < n ? " on" : "");
+      wrap.appendChild(d);
+    }
+  }
+  $("#water-add").addEventListener("click", () => {
+    const k = todayKey();
+    state.water[k] = Math.min(8, (state.water[k] || 0) + 1);
+    save(); renderWater();
+  });
+  $("#water-undo").addEventListener("click", () => {
+    const k = todayKey();
+    state.water[k] = Math.max(0, (state.water[k] || 0) - 1);
+    save(); renderWater();
+  });
+
+  function renderTop3() {
+    const list = state.top3[todayKey()] || [];
+    $("#top3").innerHTML = "";
+    list.forEach((t) => {
+      const row = document.createElement("label");
+      row.className = "todo" + (t.done ? " done" : "");
+      row.innerHTML = `<input type="checkbox" ${t.done ? "checked" : ""}/><span></span><button class="btn" title="Entfernen">✕</button>`;
+      row.querySelector("span").textContent = t.text;
+      row.querySelector("input").addEventListener("change", (e) => {
+        t.done = e.target.checked; save(); renderTop3();
+      });
+      row.querySelector("button").addEventListener("click", (e) => {
+        e.preventDefault();
+        state.top3[todayKey()] = list.filter((x) => x.id !== t.id);
+        save(); renderTop3();
+      });
+      $("#top3").appendChild(row);
+    });
+    $("#top3-hint").textContent = list.length >= 3 ? "Drei Prioritäten gesetzt." : `${3 - list.length} Platz/Plätze frei.`;
+    $("#top3-add").disabled = list.length >= 3;
+  }
+  $("#top3-add").addEventListener("click", () => {
+    const text = $("#top3-input").value.trim();
+    if (!text) return;
+    const k = todayKey();
+    state.top3[k] = state.top3[k] || [];
+    if (state.top3[k].length >= 3) return;
+    state.top3[k].push({ id: uid(), text, done: false });
+    $("#top3-input").value = "";
+    save(); renderTop3();
+  });
+
+  // ---------- JAHR ----------
+  const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+  function renderYear() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const daysTotal = isLeap ? 366 : 365;
+    const start = new Date(year, 0, 1);
+    const dayOfYear = Math.floor((now - start) / 86400000) + 1;
+    $("#year-title").textContent = `Jahr ${year}`;
+
+    const grid = $("#year-grid");
+    grid.innerHTML = "";
+    MONTHS.forEach((name, i) => {
+      const daysInMonth = new Date(year, i + 1, 0).getDate();
+      const cell = document.createElement("div");
+      const isPast = now.getMonth() > i;
+      const isCurrent = now.getMonth() === i;
+      // Anteil erledigter Gewohnheiten pro Monat (Tage mit mind. einer Gewohnheit)
+      let activeDays = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${year}-${String(i + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        if (state.done[key] && Object.values(state.done[key]).some(Boolean)) activeDays++;
+      }
+      const pct = Math.round((activeDays / daysInMonth) * 100);
+      cell.className = "month" + (isPast ? " past" : "") + (isCurrent ? " current" : "");
+      cell.innerHTML = `<div class="m">${name}</div><div class="pct">${pct}%</div>`;
+      grid.appendChild(cell);
+    });
+
+    const pct = Math.round((dayOfYear / daysTotal) * 100);
+    $("#year-pct").textContent = pct + " %";
+    $("#year-days").textContent = `Tag ${dayOfYear} von ${daysTotal} · noch ${daysTotal - dayOfYear} Tage`;
+    $("#year-bar").style.width = pct + "%";
+  }
+
+  // ---------- ZIELE ----------
+  function renderGoals() {
+    const wrap = $("#goals");
+    wrap.innerHTML = "";
+    state.goals.forEach((g) => {
+      const p = Math.min(100, Math.round((g.current / g.target) * 100));
+      const el = document.createElement("div");
+      el.className = "goal";
+      el.innerHTML = `
+        <div class="goal-head"><span></span><span class="muted">${g.current} / ${g.target} · ${p}%</span></div>
+        <div class="bar"><div style="width:${p}%"></div></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" data-d="-1">−1</button>
+          <button class="btn primary" data-d="1">+1</button>
+          <button class="btn" data-del="1" style="margin-left:auto">Löschen</button>
+        </div>`;
+      el.querySelector(".goal-head span").textContent = g.name;
+      el.querySelectorAll("[data-d]").forEach((b) => b.addEventListener("click", () => {
+        g.current = Math.max(0, Math.min(g.target, g.current + Number(b.dataset.d)));
+        save(); renderGoals();
+      }));
+      el.querySelector("[data-del]").addEventListener("click", () => {
+        state.goals = state.goals.filter((x) => x.id !== g.id);
+        save(); renderGoals();
+      });
+      wrap.appendChild(el);
+    });
+  }
+  $("#goal-add").addEventListener("click", () => {
+    const name = $("#goal-name").value.trim();
+    const target = Number($("#goal-target").value);
+    if (!name || !(target > 0)) return;
+    state.goals.push({ id: uid(), name, target, current: 0 });
+    $("#goal-name").value = ""; $("#goal-target").value = "";
+    save(); renderGoals();
+  });
+
+  // ---------- GELD ----------
+  let selectedCat = null;
+  function renderCats() {
+    const wrap = $("#cats");
+    wrap.innerHTML = "";
+    state.categories.forEach((c) => {
+      const b = document.createElement("button");
+      b.className = "btn" + (selectedCat === c ? " sel" : "");
+      b.textContent = c;
+      b.addEventListener("click", () => {
+        selectedCat = selectedCat === c ? null : c;
+        renderCats();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function addTx(type) {
+    const name = $("#tx-name").value.trim();
+    const amount = Number($("#tx-amount").value);
+    if (!name || !(amount > 0)) return;
+    state.tx.unshift({ id: uid(), date: todayKey(), name, amount, type, cat: type === "out" ? (selectedCat || "") : "" });
+    $("#tx-name").value = ""; $("#tx-amount").value = "";
+    save(); renderMoney();
+  }
+  $("#tx-in").addEventListener("click", () => addTx("in"));
+  $("#tx-out").addEventListener("click", () => addTx("out"));
+
+  function renderMoney() {
+    const income = state.tx.filter((t) => t.type === "in").reduce((s, t) => s + t.amount, 0);
+    const outs = state.tx.filter((t) => t.type === "out");
+    const expense = outs.reduce((s, t) => s + t.amount, 0);
+    const left = income - expense;
+    $("#sum-in").textContent = fmt(income);
+    $("#sum-out").textContent = fmt(expense);
+    $("#sum-left").textContent = fmt(left);
+    $("#sum-left").className = "big " + (left >= 0 ? "in" : "out");
+
+    // Sankey-ähnlicher Fluss: Einkommen links, Kategorien rechts, Rest unten
+    const svg = $("#flow");
+    svg.innerHTML = "";
+    const W = 600, H = 260, barX = 40, barW = 14, rightX = 330;
+    if (income <= 0) {
+      svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="flow-value">Noch keine Einnahmen</text>`;
+      renderTxList(); return;
+    }
+
+    // Kategorien aggregieren (Ausgaben nach Kategorie oder "Sonstiges")
+    const byCat = {};
+    outs.forEach((t) => { const c = t.cat || "Sonstiges"; byCat[c] = (byCat[c] || 0) + t.amount; });
+    const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    entries.push(["Übrig", Math.max(0, left)]);
+
+    const scale = (H - 40) / income;
+    const NS = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs) => { const el = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); return el; };
+    const colors = ["#7c8cff", "#ffb86b", "#6fd6a0", "#ff7a8a", "#c58cff", "#7ec8ff"];
+
+    // Quelle: Einkommensbalken
+    svg.appendChild(mk("rect", { x: barX, y: 20, width: barW, height: income * scale, rx: 6, fill: "#6fd6a0" }));
+    svg.appendChild(mk("text", { x: barX, y: 14, class: "flow-label" })).textContent = `Einkommen ${fmt(income)}`;
+
+    let yLeft = 20, yRight = 20, lastLabelY = -Infinity;
+    entries.forEach(([name, value], i) => {
+      if (value <= 0) return;
+      const h = value * scale;
+      const color = name === "Übrig" ? "#6fd6a0" : colors[i % colors.length];
+      const x0 = barX + barW, x1 = rightX;
+      const y0 = yLeft, y1 = yRight;
+      const mid = (x0 + x1) / 2;
+      const path = `M${x0},${y0} C${mid},${y0} ${mid},${y1} ${x1},${y1} L${x1},${y1 + h} C${mid},${y1 + h} ${mid},${y0 + h} ${x0},${y0 + h} Z`;
+      svg.appendChild(mk("path", { d: path, fill: color, opacity: 0.45 }));
+      svg.appendChild(mk("rect", { x: x1, y: y1, width: barW, height: Math.max(h, 2), rx: 4, fill: color }));
+      // Beschriftung mit Mindestabstand, damit sich schmale Segmente nicht überlappen
+      const labelY = Math.max(y1 + Math.max(h, 14) / 2 + 4, lastLabelY + 34);
+      lastLabelY = labelY;
+      const t = mk("text", { x: x1 + barW + 8, y: labelY, class: "flow-label" });
+      t.textContent = `${name}`;
+      svg.appendChild(t);
+      const v = mk("text", { x: x1 + barW + 8, y: labelY + 14, class: "flow-value" });
+      v.textContent = fmt(value);
+      svg.appendChild(v);
+      yLeft += h; yRight += h;
+    });
+
+    renderTxList();
+  }
+
+  function renderTxList() {
+    const wrap = $("#tx-list");
+    wrap.innerHTML = "";
+    if (!state.tx.length) { wrap.innerHTML = '<p class="muted">Noch keine Buchungen.</p>'; return; }
+    state.tx.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "tx";
+      const sign = t.type === "in" ? "+" : "−";
+      row.innerHTML = `<span></span><span class="${t.type === "in" ? "in" : "out"}">${sign}${fmt(t.amount)}</span>`;
+      row.querySelector("span").textContent = `${t.name}${t.cat && t.cat !== t.name ? " · " + t.cat : ""}`;
+      row.addEventListener("dblclick", () => {
+        state.tx = state.tx.filter((x) => x.id !== t.id);
+        save(); renderMoney();
+      });
+      wrap.appendChild(row);
+    });
+    const hint = document.createElement("p");
+    hint.className = "muted";
+    hint.textContent = "Doppelklick auf eine Buchung löscht sie.";
+    wrap.appendChild(hint);
+  }
+
+  // ---------- Init ----------
+  $("#today-label").textContent = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  renderHabits(); renderWater(); renderTop3(); renderYear(); renderGoals(); renderCats(); renderMoney();
+})();
+</script>
+</body>
+</html>
